@@ -31,9 +31,10 @@ bool my_IsLocal(void* instance) {
     return orig_IsLocal(instance);
 }
 
-// --- Меню (появляется сразу) ---
+// --- Меню ---
 @interface MenuWindow : UIWindow
 @property (nonatomic, strong) UIView *menuView;
+@property (nonatomic, strong) UIButton *floatingBtn;
 @end
 
 @implementation MenuWindow
@@ -45,11 +46,31 @@ bool my_IsLocal(void* instance) {
         self.rootViewController = [[UIViewController alloc] init];
         self.rootViewController.view.backgroundColor = [UIColor clearColor];
         
+        // Плавающая кнопка
+        self.floatingBtn = [UIButton buttonWithType:UIButtonTypeCustom];
+        self.floatingBtn.frame = CGRectMake(20, 100, 50, 50);
+        self.floatingBtn.backgroundColor = [UIColor colorWithRed:0.8 green:1.0 blue:0.2 alpha:0.8];
+        self.floatingBtn.layer.cornerRadius = 25;
+        self.floatingBtn.layer.borderColor = [UIColor whiteColor].CGColor;
+        self.floatingBtn.layer.borderWidth = 2.0;
+        [self.floatingBtn setTitle:@"B" forState:UIControlStateNormal];
+        [self.floatingBtn setTitleColor:[UIColor blackColor] forState:UIControlStateNormal];
+        self.floatingBtn.titleLabel.font = [UIFont boldSystemFontOfSize:24];
+        [self.floatingBtn addTarget:self action:@selector(showMenu) forControlEvents:UIControlEventTouchUpInside];
+        
+        // Жест перетаскивания кнопки
+        UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(handlePan:)];
+        [self.floatingBtn addGestureRecognizer:pan];
+        
+        [self.rootViewController.view addSubview:self.floatingBtn];
+        
+        // Само меню (скрыто по умолчанию)
         self.menuView = [[UIView alloc] initWithFrame:CGRectMake(50, 100, 250, 200)];
-        self.menuView.backgroundColor = [UIColor colorWithRed:0.1 green:0.1 blue:0.1 alpha:0.9];
+        self.menuView.backgroundColor = [UIColor colorWithRed:0.1 green:0.1 blue:0.1 alpha:0.95];
         self.menuView.layer.cornerRadius = 15;
         self.menuView.layer.borderColor = [UIColor colorWithRed:0.8 green:1.0 blue:0.2 alpha:1.0].CGColor;
         self.menuView.layer.borderWidth = 2.0;
+        self.menuView.hidden = YES;
         
         UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(0, 10, 250, 30)];
         title.text = @"BananDlc";
@@ -91,9 +112,17 @@ bool my_IsLocal(void* instance) {
     }
     return self;
 }
+
+- (void)showMenu { self.menuView.hidden = NO; }
+- (void)hideMenu { self.menuView.hidden = YES; }
 - (void)toggleWH:(UISwitch *)sender { esp_enabled = sender.isOn; }
 - (void)toggleAim:(UISwitch *)sender { aimbot_enabled = sender.isOn; }
-- (void)hideMenu { self.hidden = YES; }
+
+- (void)handlePan:(UIPanGestureRecognizer *)gesture {
+    CGPoint translation = [gesture translationInView:self];
+    gesture.view.center = CGPointMake(gesture.view.center.x + translation.x, gesture.view.center.y + translation.y);
+    [gesture setTranslation:CGPointZero inView:self];
+}
 @end
 
 __attribute__((constructor))
