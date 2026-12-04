@@ -1,53 +1,22 @@
-name: Build StandriseRage
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
+name: Build BananDlc
+on: [push, workflow_dispatch]
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest # Важно: этот экшен лучше работает на macOS
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y git make build-essential clang cmake libssl-dev libplist-dev libplist++-dev libgit2-dev libcurl4-openssl-dev zlib1g-dev pkg-config wget unzip
+      - name: Setup Theos
+        uses: Randomblock1/theos-action@v1
 
-      - name: Install Theos (Manual)
-        run: |
-          export THEOS=$HOME/theos
-          git clone --recursive https://github.com/theos/theos.git $THEOS
-          
-          # Скачиваем SDK архивом
-          cd $THEOS/sdks
-          wget -q https://github.com/theos/sdks/archive/refs/heads/master.zip
-          unzip -q master.zip
-          mv sdks-master/* .
-          rm -rf sdks-master master.zip
-          
-          # Скачиваем тулчейн напрямую (обходим сломанный установщик)
-          mkdir -p $THEOS/toolchain
-          cd $THEOS/toolchain
-          wget -q https://github.com/L1ghtmann/theos-toolchain/releases/download/v1.0.0/toolchain-linux-x86_64.tar.xz
-          tar -xf toolchain-linux-x86_64.tar.xz
-          rm toolchain-linux-x86_64.tar.xz
-          
-          echo "THEOS=$HOME/theos" >> $GITHUB_ENV
-          echo "$HOME/theos/bin" >> $GITHUB_PATH
-
-      - name: Build dylib
+      - name: Build Tweak
         run: |
           make clean || true
           make
 
-      - name: Copy file to root
-        run: |
-          find . -name "StandriseRage.dylib" -exec cp {} ./StandriseRage.dylib \;
-          ls -la StandriseRage.dylib
-
-      - uses: actions/upload-artifact@v4
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: StandriseRage-dylib
-          path: StandriseRage.dylib
+          name: BananDlc-dylib
+          path: .theos/obj/debug/arm64/StandriseRage.dylib
