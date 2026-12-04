@@ -27,11 +27,15 @@ jobs:
           mv sdks-master/* .
           rm -rf sdks-master master.zip
           
+          # Скачиваем тулчейн напрямую (обходим сломанный установщик)
+          mkdir -p $THEOS/toolchain
+          cd $THEOS/toolchain
+          wget -q https://github.com/L1ghtmann/theos-toolchain/releases/download/v1.0.0/toolchain-linux-x86_64.tar.xz
+          tar -xf toolchain-linux-x86_64.tar.xz
+          rm toolchain-linux-x86_64.tar.xz
+          
           echo "THEOS=$HOME/theos" >> $GITHUB_ENV
           echo "$HOME/theos/bin" >> $GITHUB_PATH
-          # Указываем Theos использовать системный компилятор
-          echo "TARGET = iphone:clang:latest:15.0" >> $HOME/.theosrc
-          echo "ARCHS = arm64" >> $HOME/.theosrc
 
       - name: Build dylib
         run: |
