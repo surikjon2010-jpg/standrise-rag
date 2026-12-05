@@ -1,13 +1,27 @@
 #import <Foundation/Foundation.h>
-#import <UIKit/UIKit.h>
 #include <mach-o/dyld.h>
 #include <substrate.h>
 
+#define OFF_SETVISIBLE      0x5F145F8
+
+uintptr_t getRealOffset(uintptr_t offset) {
+    for (uint32_t i = 0; i < _dyld_image_count(); i++) {
+        const char* name = _dyld_get_image_name(i);
+        if (name && strstr(name, "UnityFramework")) {
+            return (uintptr_t)_dyld_get_image_header(i) + offset;
+        }
+    }
+    return 0;
+}
+
+void (*orig_SetVisible)(void* instance, int camp, bool bVisible, bool forceSync);
+void my_SetVisible(void* instance, int camp, bool bVisible, bool forceSync) {
+    if (instance != nullptr) bVisible = true; 
+    orig_SetVisible(instance, camp, bVisible, forceSync);
+}
+
 __attribute__((constructor))
 static void init() {
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"BananDlc" message:@"Я ЗАГРУЗИЛСЯ!" preferredStyle:UIAlertControllerStyleAlert];
-        [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
-        [[UIApplication sharedApplication].keyWindow.rootViewController presentViewController:alert animated:YES completion:nil];
-    });
+    uintptr_t addr = getRealOffset(OFF_SETVISIBLE);
+    if (addr) MSHookFunction((void*)addr, (void*)my_SetVisible, (void**)&orig_SetVisible);
 }
